@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&display=swap");
 :root {
   --paper: #faf4f6;
   --ink: #30252f;
@@ -875,3 +876,70 @@ dd {
 @media(max-width:900px){.folder-grid {grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:720px){.post-grid {grid-template-columns:1fr}.post-preview img {height:20rem}.post {border-top:1px solid var(--line);padding-top:1.2rem}}
 @media(max-width:570px){.folder-grid {grid-template-columns:1fr}}
+
+
+/* Editorial typography for the portfolio and its project index. */
+:root {
+  --heading-font: "Noto Serif SC", "Songti SC", "SimSun", serif;
+}
+
+body {
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+}
+
+.hero h1, .section-head h2, .about h2, .case h3 {
+  font-family: var(--heading-font);
+  font-weight: 700;
+  letter-spacing: -.025em;
+}
+
+.hero {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(2rem, 6vw, 6rem);
+}
+
+.hero h1 {
+  font-size: clamp(3.1rem, 6.1vw, 6.15rem);
+  line-height: 1.16;
+}
+
+.hero-deck {
+  max-width: 25ch;
+  line-height: 1.8;
+  margin-block: 1.35rem 1.1rem;
+}
+
+.section-head h2, .about h2 {
+  font-size: clamp(2.1rem, 4.4vw, 4.1rem);
+}
+
+.case h3 {
+  font-size: clamp(2rem, 3.5vw, 3.45rem);
+  line-height: 1.22;
+}
+
+.folder h3, .post h3 {
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+
+.eyebrow {
+  font-size: .78rem;
+  letter-spacing: .085em;
+}
+
+@media (max-width: 570px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.45rem;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.6rem, 11vw, 3.9rem);
+  }
+
+  .hero-deck {
+    margin-top: .9rem;
+  }
+}
