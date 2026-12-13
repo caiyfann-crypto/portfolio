@@ -21,6 +21,9 @@ main:has(.cover){width:100%}
 .item:nth-of-type(even):after{background-color:#afe0f5}
  .canvas{position:relative;isolation:isolate}
 .paper{margin-top:2cqw}
+.paper .snapshot{width:34%;height:48%;aspect-ratio:auto;border-radius:2cqw}
+.snapshot img{max-width:96%;max-height:96%;min-width:0;min-height:0;width:auto;height:auto;object-fit:contain;border:1.5px solid var(--b);border-radius:1.6cqw;background:white;padding:.7cqw;box-shadow:1px 2px var(--b);-webkit-touch-callout:none}
+.paper .snapshot{display:flex;align-items:center;justify-content:center}
 .paper textarea{resize:none;display:block}
 .wall{position:absolute;left:68%;top:57.8%;width:15%;height:8.5%;background:#d6eeb9}
 .piece,.piece:active{display:grid;place-items:center;position:absolute;width:21%;aspect-ratio:1;transform:translate(-50%,-50%);touch-action:none;user-select:none;cursor:grab;border:0;padding:0;background:none;box-shadow:none;transition:none}
@@ -121,13 +124,23 @@ function addPiece(id){
  placed=list.push({id,x,y})-1
  dlg.close();render()
 }
-function pieceTools(list){return '<div class="pieceTools"><small>拖动调整位置 · 点选后可移除</small>'+btn('移除','currentPieces().splice(placed,1);placed=-1;render()','pill pink removePiece').replace('<button ',placed<0?' <button disabled ':'<button ')+'</div>'}
+function paperPhoto(){
+ if(!draft.photo)return ''
+ let {x,y}=draft.photoPos,n=draft.stickers.length
+ return '<button type="button" aria-label="移动照片" class="piece snapshot '+(placed===n?'activePiece':'')+'" data-piece="'+n+'" style="left:'+x+'%;top:'+y+'%"><img draggable="false" alt="日记照片" src="'+draft.photo+'"></button>'
+}
+function removePlaced(){
+ if(page==='diary'&&placed===draft.stickers.length){delete draft.photo;delete draft.photoPos}
+ else currentPieces().splice(placed,1)
+ placed=-1;render()
+}
+function pieceTools(list){return '<div class="pieceTools"><small>拖动调整位置 · 点选后可移除</small>'+btn('移除','removePlaced()','pill pink removePiece').replace('<button ',placed<0?' <button disabled ':'<button ')+'</div>'}
 sec.addEventListener('pointerdown',e=>{
  let b=e.target.closest('.piece')
  if(!b||!e.isPrimary)return
  let list=currentPieces(),r=b.parentElement.getBoundingClientRect(),box=b.getBoundingClientRect()
  placed=+b.dataset.piece
- let p=list[placed],x=p.x,y=p.y
+ let p=b.classList.contains("snapshot")?draft.photoPos:list[placed],x=p.x,y=p.y
  sec.querySelector('.activePiece')?.classList.remove('activePiece')
  b.classList.add('activePiece');sec.querySelector('.removePiece').disabled=false
  b.setPointerCapture(e.pointerId)
@@ -142,7 +155,7 @@ sec.addEventListener('pointerdown',e=>{
 })
 function edit(k=today(),i){
  draft={date:k,mood,role:s.role,text:'',...s.days[k],stickers:structuredClone(papers(s.days[k]))}
- delete draft.sticker;placed=-1;go('diary');if(i!=null)addPiece(i)
+ draft.photoPos={x:78,y:70,...draft.photoPos};delete draft.sticker;placed=-1;go('diary');if(i!=null)addPiece(i)
 }
 function stickers(){modal('<h2>我的贴纸</h2>'+(s.items.length?'<div class=grid>'+s.items.map(i=>btn((i===0?face(0,16):'<span class=prizeArt style="width:16cqw">'+toy(i)+'</span>')+prizes[i],'addPiece('+i+')','')).join('')+'</div>':to('去扭蛋屋收集贴纸','gacha')))}
 function readRoom(){
@@ -151,10 +164,10 @@ function readRoom(){
 let decor=readRoom()
 views.room=()=>title('过家家小屋','MY DOLLHOUSE')+'<div class="room canvas">'+art(26,0,248,853,930)+'<div class=wall></div>'+pieces(decor,true)+'</div>'+pieceTools(decor)+panel(line('<b>我的摆件</b>','<small>点一下，放进小屋</small>')+'<div class=tray>'+[6,5,8,9,7,...s.items.filter(i=>i!==5)].map(i=>btn(toy(i)+names[i],'addPiece('+i+')','')).join('')+'</div>')+line(to('扭蛋屋','gacha','btn blue'),btn('保存布置',"s.room=structuredClone(decor);if(save()){placed=-1;render();msg('小屋已保存')}"))
 
-views.diary=()=>art(3,0,110,852,287)+'<div class="box journal center">★　━━　❤️　━━　★<article><div class=bar>✉　'+draft.date+'　▮▮▮</div><h2>今天心情怎么样？</h2>'+emotions(draft.mood)+'<hr>今日身份　<select onchange="draft.role=+this.value">'+roles.map((r,i)=>'<option value="'+i+'" '+(i===draft.role?'selected':'')+'>'+r+'</option>').join('')+'</select><div class="canvas paper"><textarea maxlength="500" oninput="draft.text=this.value" placeholder="今天有什么小快乐？">'+esc(draft.text)+'</textarea>'+pieces(draft.stickers)+'</div>'+pieceTools(draft.stickers)+(draft.photo?btn('<img class=photo src="'+draft.photo+'" alt="移除照片">','delete draft.photo;render()',''):'')+'</article>'+line(btn('贴纸','stickers()','pill'),'<label class=pill>照片<input hidden type=file accept="image/*" onchange="photo(this,0)"></label>',btn('音乐','music()','pill'),btn('保存日记','writeDay()','btn'))+'</div>'
+views.diary=()=>art(3,0,110,852,287)+'<div class="box journal center">★　━━　❤️　━━　★<article><div class=bar>✉　'+draft.date+'　▮▮▮</div><h2>今天心情怎么样？</h2>'+emotions(draft.mood)+'<hr>今日身份　<select onchange="draft.role=+this.value">'+roles.map((r,i)=>'<option value="'+i+'" '+(i===draft.role?'selected':'')+'>'+r+'</option>').join('')+'</select><div class="canvas paper"><textarea maxlength="500" oninput="draft.text=this.value" placeholder="今天有什么小快乐？">'+esc(draft.text)+'</textarea>'+paperPhoto()+pieces(draft.stickers)+'</div>'+pieceTools(draft.stickers)+'</article>'+line(btn('贴纸','stickers()','pill'),'<label class=pill>照片<input hidden type=file accept="image/*" onchange="photo(this,0)"></label>',btn('音乐','music()','pill'),btn('保存日记','writeDay()','btn'))+'</div>'
 
 function writeDay(){let old=s.days[draft.date];s.days[draft.date]={...draft};if(!save()){if(old)s.days[draft.date]=old;else delete s.days[draft.date];return}selected=draft.date;month=selected.slice(0,7);if(selected===today()){mood=draft.mood;s.role=draft.role;save()}modal('<h2>日记已保存</h2>'+center(face(draft.mood,32))+'<p>'+selected+' · '+moods[draft.mood]+'</p>今天的小快乐，收好啦！<hr>'+line(btn('返回首页',"go('home',0)",'btn blue'),btn('查看日记',"go('album',1)")))}
-function photo(el,task){let file=el.files[0];if(!file)return;let img=new Image;img.onload=()=>{URL.revokeObjectURL(img.src);let c=document.createElement('canvas'),r=Math.min(1,720/Math.max(img.width,img.height));c.width=img.width*r;c.height=img.height*r;c.getContext('2d').drawImage(img,0,0,c.width,c.height);let data=c.toDataURL('image/jpeg',.74);if(task){s.days[today()]={mood,role:s.role,...day(),photo:data};toggle(2)}else{draft.photo=data;render()}};img.src=URL.createObjectURL(file)}
+function photo(el,task){let target=draft,file=el.files[0];if(!file)return;let img=new Image;img.onload=()=>{URL.revokeObjectURL(img.src);let c=document.createElement('canvas'),r=Math.min(1,720/Math.max(img.width,img.height));c.width=img.width*r;c.height=img.height*r;c.getContext('2d').drawImage(img,0,0,c.width,c.height);let data=c.toDataURL('image/jpeg',.74);if(task){s.days[today()]={mood,role:s.role,...day(),photo:data};toggle(2)}else if(page==='diary'&&target===draft){draft.photo=data;placed=draft.stickers.length;render()}};img.onerror=()=>{URL.revokeObjectURL(img.src);msg('照片读取失败，请换一张试试')};img.src=URL.createObjectURL(file)}
 function shift(n){let d=new Date(month+'-01T12:00:00');d.setMonth(d.getMonth()+n);month=date(d).slice(0,7);selected=month===today().slice(0,7)?today():month+'-01';render()}
 views.album=()=>{let d=new Date(month+'-01T12:00:00'),a=s.days[selected],html=[...'日一二三四五六'].map(x=>'<b>'+x+'</b>').join('')+'<i></i>'.repeat(d.getDay());while(date(d).startsWith(month)){let k=date(d);html+='<button '+(k>today()?'disabled':'')+' class="'+(k===selected?'on':'')+'" onclick="selected=\''+k+'\';render()">'+(s.days[k]?face(s.days[k].mood,7):'')+d.getDate()+'</button>';d.setDate(d.getDate()+1)}
 return art(8,0,103,934,289)+panel(line(btn('<svg class="arr" aria-label="上一个" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5L8 12L15 19"/></svg>','shift(-1)','pill blue'),month.replace('-',' 年 ')+' 月',btn('<svg class="arr" aria-label="下一个" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5L16 12L9 19"/></svg>','shift(1)','pill blue'))+'<hr><div class=cal>'+html+'</div>')+panel(line(selected,a?moods[a.mood]+' · '+roles[a.role]:'')+'<p style="overflow-wrap:anywhere">'+esc(a?.text||'')+'</p>'+(a?.photo?'<img class=photo src="'+a.photo+'">':'')+papers(a).map(p=>prize(p.id,14)).join('')+(selected<=today()?btn(a?'查看 / 编辑日记':'写日记','edit(selected)','pill blue'):'还没到这一天'))+to('打开童年档案室','book')+to('本月营业报告','report','btn yellow')}
