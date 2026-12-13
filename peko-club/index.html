@@ -13,14 +13,16 @@ function msg(x){clearTimeout(flash);$('#toast').textContent=x;flash=setTimeout((
 function art(i,x,y,w,h,size=92){let W=[2,4,5,8,16,17,20].includes(i)?934:852,H=W==934?1684:1846;return '<i aria-hidden="true" class="art" style="width:'+size+'cqw;aspect-ratio:'+w+'/'+h+';background-image:url(assets/'+i+'.webp);background-size:'+W/w*100+'% auto;background-position:'+x/(W-w||1)*100+'% '+y/(H-h)*100+'%"></i>'}
 const face=(i,z=14)=>art(0,37+i*155,803,146,146,z),icon=(i,z=15)=>art(0,74,1203+i*161,186,150,z),btn=(v,f,c='btn')=>'<button class="'+c+'" onclick="'+f+'">'+v+'</button>',to=(v,p,c)=>btn(v,"go('"+p+"')",c),line=(...a)=>'<div class=row>'+a.join('')+'</div>',panel=v=>'<div class="box stripe">'+v+'</div>',title=(t,e='')=>'<h1>'+t+'</h1><div class=center><em>'+e+'</em></div>',center=x=>'<div class=line>'+x+'</div>',item=(a,b,p,img='')=>to(img+'<span><b>'+a+'</b><br><small>'+b+'</small></span>',p,'item')
 function modal(v,lock=false){dlg.innerHTML=panel((lock?'':btn('×','dlg.close()','close'))+v);if(!dlg.open)dlg.showModal()}
-function go(p,root){msg("");dlg.close();if(root!=null){tab=root;stack=[]}else if(page!==p)stack.push(page);page=p;render();sec.scrollTop=0}
+function go(p,root){down=null;msg("");dlg.close();if(root!=null){tab=root;stack=[]}else if(page!==p)stack.push(page);page=p;render();sec.scrollTop=0}
 function back(){msg("");dlg.close();page=stack.pop()||['home','album','mine'][tab];render();sec.scrollTop=0}
 function render(){
 let home=page==='home',root=['home','album','mine'].includes(page)
 $('nav').style.display=page==='cover'?'none':'flex'
-$('nav').innerHTML=['首页','收藏','我的'].map((v,i)=>btn(art(0,[116,374,625][i],1730,119,77,10)+v+'<em>'+['HOME','ALBUM','MINE'][i]+'</em>',"go('"+['home','album','mine'][i]+"',"+i+")",tab===i?'chosen':'')).join('')
-sec.className=page==='cover'?'cover':''
-if(page==='cover'){sec.innerHTML=btn('<img src="assets/15.webp" alt="进入俱乐部">',"go('home',0)");return}
+$('nav').innerHTML=['首页','收藏','我的'].map((v,i)=>{
+ const paths=['<path fill="#fff" d="M7 15v14h18V15"/><path fill="#ed4938" d="M2 14 16 3l14 11-3 4-11-9-11 9Z"/><path fill="#ffdc69" d="M13 29v-8h6v8Z"/>','<path fill="#fff" d="M16 8Q9 3 2 6v21q7-3 14 1 7-4 14-1V6Q23 3 16 8v20"/><path fill="#f44" d="M20 6v11l3-3 3 2V5Z"/>','<circle cx="16" cy="11" r="8" fill="#ffe2c3"/><path fill="#ea483c" d="M3 29q1-10 13-10t13 10Z"/><path d="M12 10h.2m7 0h.2M14 14q2 2 4 0"/>']
+ return '<button '+(tab===i?'class="chosen" aria-current="page"':'')+' onclick="go(\''+['home','album','mine'][i]+'\','+i+')"><svg viewBox="0 0 32 32" stroke="#2b1e1a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">'+paths[i]+'</svg><span>'+v+'<em>'+['HOME','ALBUM','MINE'][i]+'</em></span></button>'
+}).join('')
+sec.className=page==='cover'?'cover':'';if(page==='cover'){sec.innerHTML=btn('<img src="assets/15.webp" alt="进入俱乐部">',"go('home',0)");return}
 let head='<header>'+(!root?btn('←','back()','pill'):'')+btn(art(0,13,7,500,home?150:112,home?54:45),"go('home',0)",'')+btn('⭐ 甜蜜币 <b id=balance>'+s.coins+'</b>','rules()','pill coin')+'</header>'
 sec.innerHTML=head+'<div class=pop>'+views[page]()+'</div>'
 }
@@ -73,32 +75,136 @@ obj='🌼';decor=[...s.room]
 
 let board=[],moves,points,first=-1,tool=false,counts,ended=false
 const random=()=>Math.floor(Math.random()*5), adjacent=(a,b)=>Math.abs(a-b)===7||Math.abs(a-b)===1&&Math.floor(a/7)===Math.floor(b/7)
-function matches(){let result=new Set;for(let i=0;i<49;i++)for(let d of [1,7])if((d===7||i%7<5)&&board[i]!==5&&board[i]===board[i+d]&&board[i]===board[i+2*d]){result.add(i);result.add(i+d);result.add(i+2*d)}return result}
+let busy=false,down,infoTimer
+const el=i=>$('.board').children[i],piece=i=>el(i).firstElementChild
 function swap(i,j){[board[i],board[j]]=[board[j],board[i]]}
-function hint(){for(let i=0;i<49;i++)for(let j of [i+1,i+7])if(j<49&&adjacent(i,j)){swap(i,j);let yes=matches().size;swap(i,j);if(yes)return [i,j]}}
-function shuffle(){do{board=[];for(let i=0;i<49;i++){let v;do{v=random()}while(i%7>1&&v===board[i-1]&&v===board[i-2]||v===board[i-7]&&v===board[i-14]);board.push(v)}board[Math.floor(Math.random()*49)]=5}while(!hint());first=-1;tool=false}
-function start(){moves=15;points=0;counts=[1,1,3];ended=false;shuffle()}
-function use(i){if(!counts[i]||ended)return;if(i===0){tool=!tool;first=-1;paint();if(tool)msg('点一下要敲掉的糖果');return}counts[i]--;if(i===1)shuffle();paint();if(i===2)hint()?.forEach(k=>$('.board').children[k].classList.add('pick'))}
-function hit(i){if(ended)return;let set=new Set
-if(tool){counts[0]--;set.add(i);tool=false}
-else if(board[i]===5){for(let j=0;j<49;j++)if(Math.abs(i%7-j%7)<=1&&Math.abs(Math.floor(i/7)-Math.floor(j/7))<=1)set.add(j);moves--}
-else if(first<0||!adjacent(first,i)){first=first===i?-1:i;paint();return}
-else{swap(first,i);set=matches();if(!set.size){swap(first,i);first=-1;paint();msg('连成三个才会消除哦');return}moves--}
-first=-1;let gain=0
-while(set.size){gain+=set.size*30;for(let c=0;c<7;c++){let a=[];for(let j=c;j<49;j+=7)if(!set.has(j))a.push(board[j]);while(a.length<7)a.unshift(random());a.forEach((v,k)=>board[c+7*k]=v)}set=matches()}
-points+=gain;if(!hint())shuffle();paint();if(!moves){ended=true;let reward=stars();if(reward)earn(reward,'摸鱼游戏厅');$('#balance').textContent=s.coins;finish()}else msg('+'+gain+' 分')}
+function runs(){
+ let lines=[]
+ for(let d of [1,7])for(let r=0;r<7;r++){
+  let sequence=[]
+  for(let c=0;c<=7;c++){
+   let i=(d===1?r*7:r)+c*d
+   if(c===7||board[i]!==board[sequence[0]]){
+    if(sequence.length>=3&&board[sequence[0]]!==5)lines.push(sequence)
+    sequence=[]
+   }
+   sequence.push(i)
+  }
+ }
+ return lines
+}
+function hint(){
+ let best=0,pair
+ for(let i=0;i<49;i++)for(let j of [i+1,i+7]){
+  if(j>=49||!adjacent(i,j)||board[i]===5||board[j]===5||board[i]===board[j])continue
+  swap(i,j);let score=Math.max(0,...runs().map(a=>a.length));swap(i,j)
+  if(score>best){best=score;pair=[i,j]}
+  if(best>=5)return pair
+ }
+ return pair
+}
+function shuffle(){
+ const keep=board.map(v=>v===5)
+ do{board=[];for(let i=0;i<49;i++){
+ if(keep[i]){board.push(5);continue}
+ let v;do{v=random()}while(i%7>1&&v===board[i-1]&&v===board[i-2]||v===board[i-7]&&v===board[i-14]);board.push(v)
+ }}while(!hint()&&!board.includes(5))
+ first=-1;tool=false
+}
+function start(){moves=15;points=0;counts=[1,1,3];ended=false;board=[];shuffle()}
+function info(t){let box=$('#feedback');if(!box)return;box.textContent=t;clearTimeout(infoTimer);infoTimer=setTimeout(()=>box.textContent='滑动或点选相邻两格，连成三个即可消除',1900)}
+function use(i){
+ if(!counts[i]||busy||ended)return
+ first=-1
+ if(i===0){tool=!tool;paint();if(tool)info('选一颗糖果敲掉，不消耗步数');return}
+ tool=false;counts[i]--
+ if(i===1){shuffle();paint();info('已重排，星光小狗保留在原位');return}
+ paint();let pair=hint()||[board.indexOf(5)]
+ pair.forEach(k=>el(k).classList.add('suggest'))
+ info(pair.length===2?'交换闪动的两格':'点亮星光小狗吧')
+}
+function animate(node,frames,duration){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return Promise.resolve()
+ return node.animate(frames,{duration,easing:'ease-out',fill:'forwards'}).finished.catch(()=>{})
+}
+async function hit(i){
+ if(busy||ended||page!=='game')return
+ let remove=new Set,lines=[],preferred=i,burst=false
+ if(!tool&&board[i]!==5&&(first<0||!adjacent(first,i))){first=first===i?-1:i;paint();return}
+ busy=true;$('main').inert=true
+ try{
+ if(board[i]===5){remove.add(i);burst=true}
+ else if(tool){counts[0]--;remove.add(i)}
+ else{
+ let j=first,dx=i%7-j%7,dy=Math.floor(i/7)-Math.floor(j/7)
+ swap(i,j);lines=runs()
+ await Promise.all([i,j].map((k,n)=>{let sign=n?1:-1,f='translate('+sign*dx+'00%,'+sign*dy+'00%)';return animate(piece(k),lines.length?['none',f].map(transform=>({transform})):['none',f,'none'].map(transform=>({transform})),lines.length?145:255)}))
+ if(!lines.length){swap(i,j);first=-1;paint();info('没有连成三个，本次不扣步数');return}
+ moves--;paint()
+ }
+ first=-1;tool=false
+ let chain=0,total=0,created=0
+ while(remove.size||lines.length){
+ chain++
+ let dogs=new Set
+ for(let a of lines){
+ a.forEach(k=>remove.add(k))
+ if(a.length>=5)dogs.add(a.includes(preferred)?preferred:a[Math.floor(a.length/2)])
+ }
+ for(let k of remove)if(board[k]===5){
+ for(let j=0;j<49;j++)if(Math.abs(k%7-j%7)<=1&&Math.abs(Math.floor(k/7)-Math.floor(j/7))<=1)remove.add(j)
+ }
+ let gain=remove.size*30;total+=gain;points+=gain
+ info((burst?'星光爆发！ ':chain>1?chain+' 连消！ ':'')+'+'+gain+' 分')
+ if(s.sound)note(560+chain*100,.18)
+ await Promise.all([...remove].map(k=>animate(piece(k),[{transform:'scale(1)'},{transform:'scale(1.24)'},{transform:'scale(.05)',opacity:0}],190)))
+ for(let k of dogs){remove.delete(k);board[k]=5;created++}
+ const drops=[]
+ for(let c=0;c<7;c++){
+ let dest=42+c
+ for(let j=42+c;j>=0;j-=7)if(!remove.has(j)){board[dest]=board[j];if(dest!==j)drops.push([dest,(dest-j)/7]);dest-=7}
+ let dist=Math.floor(dest/7)+1
+ for(;dest>=0;dest-=7){board[dest]=random();drops.push([dest,dist])}
+ }
+ paint();await Promise.all(drops.map(([k,d])=>animate(piece(k),[{transform:'translateY(-'+d*100+'%)'},{transform:'translateY(4%)'},{transform:'none'}],165+32*d)))
+ lines=runs();remove.clear();preferred=-1
+ }
+ let notice=created?'五连！获得星光小狗 ✦':burst?'星光爆发！':chain>1?chain+' 连消！':'消除成功'
+ if(!hint()&&!board.includes(5)){shuffle();notice='无可用组合，已自动重排'}
+ paint();info(notice+'  +'+total+' 分')
+ if(!moves){ended=true;let reward=stars();if(reward)earn(reward,'摸鱼游戏厅');$('#balance').textContent=s.coins;finish()}
+ }finally{busy=false;$('main').inert=false}
+}
 const stars=()=>[500,1200,2000].filter(p=>points>=p).length
 function finish(){modal('<h2>'+(stars()?'摸鱼成功！':'再来挑战吧！')+'</h2>'+center(art(16,221,890,492,222,60))+'<p>本局得分 '+points+' · 甜蜜币 +'+stars()+'</p>'+line(btn('返回首页',"go('home',0)",'btn blue'),btn('再来一局','dlg.close();start();render()')),true)}
 function pause(){modal('<h2>休息一下</h2>'+btn('继续游戏','dlg.close()')+btn('重新开始','dlg.close();start();render()','btn yellow')+btn('返回首页',"go('home',0)",'btn blue'))}
 views.game=()=>{if(!board.length||ended)start();return art(2,0,106,934,283)+'<div id=play>'+gameUI()+'</div>'}
 function paint(){$('#play').innerHTML=gameUI()}
-function gameUI(){return panel(line('剩余 '+moves+' 步',line('得分 '+points,btn('Ⅱ','pause()','pill yellow'))))+'<div class="center red"> '+('★'.repeat(stars())+'☆'.repeat(3-stars()))+'　500 / 1200 / 2000</div><div class=board>'+board.map((v,i)=>{let [x,y]=[[68,632],[184,632],[298,632],[418,632],[651,736],[527,837]][v];return '<button aria-label="'+['草莓','牛奶','糖果','棒棒糖','巧克力','小黄狗'][v]+'" data-index="'+i+'" class="'+(i===first?'pick':'')+'" onclick="hit('+i+')">'+art(2,x,y,103,97,11.8)+'</button>'}).join('')+'</div><p class="center tiny">交换相邻糖果，连成三个消除。点小狗可消除周围九格。</p>'+center(['敲一下','重排','提示'].map((t,i)=>btn(t+' '+counts[i],'use('+i+')','pill '+[tool?'yellow':'pink','blue','yellow'][i])).join(''))}
-let down
-sec.addEventListener('pointerdown',e=>{if(e.target.dataset.index!=null)down=[+e.target.dataset.index,e.clientX,e.clientY]})
-sec.addEventListener('pointerup',e=>{if(!down)return;let [i,x,y]=down;down=null;let a=e.clientX-x,b=e.clientY-y,j=i+(Math.abs(a)>Math.abs(b)?Math.sign(a):7*Math.sign(b));if(Math.max(Math.abs(a),Math.abs(b))>18&&j>=0&&j<49&&adjacent(i,j)){first=i;hit(j);sec.addEventListener('click',block,true);function block(e){e.stopPropagation();sec.removeEventListener('click',block,true)}setTimeout(()=>sec.removeEventListener('click',block,true),300)}})
-sec.onpointercancel=()=>down=null
+function gameUI(){
+return '<div class="hud row"><b>剩余 <strong>'+moves+'</strong> 步</b><b>得分 <strong>'+points+'</strong></b>'+btn('Ⅱ','pause()','pill yellow')+'</div><div class="meter"><div style="width:'+Math.min(100,points/20)+'%"></div>'+[500,1200,2000].map(v=>'<span style="left:'+v/20+'%;color:'+(points>=v?'#ffca18':'white')+'">★</span>').join('')+'</div><div class=board>'+board.map((v,i)=>{
+let [x,y]=[[68,632],[184,632],[298,632],[418,632],[651,736],[527,837]][v]
+return '<button aria-label="'+['草莓','牛奶','奶糖','棒棒糖','巧克力','星光小黄狗'][v]+'" data-index="'+i+'" class="'+(i===first?'pick ':'')+(v===5?'dog':'')+'" onclick="if(!event.detail)hit('+i+')">'+art(2,x,y,103,97,11.4)+'</button>'}).join('')+'</div><div id="feedback" role="status">滑动或点选相邻两格，连成三个即可消除</div><div class=tools>'+['敲一下','重排','提示'].map((t,i)=>'<button '+(!counts[i]?'disabled':'')+' class="pill '+[tool?'yellow':'pink','blue','yellow'][i]+'" onclick="use('+i+')">'+t+' <b>'+counts[i]+'</b></button>').join('')+'</div><p class="tiny center">✦ 横竖五连获得星光小黄狗，轻点清除周围九格</p>'
+}
+sec.addEventListener('pointerdown',e=>{
+ if(busy||down||e.target.dataset.index==null||!e.isPrimary)return
+ let t=e.target;t.setPointerCapture(e.pointerId);down=[+t.dataset.index,e.clientX,e.clientY,e.pointerId,t]
+})
+sec.addEventListener('pointermove',e=>{
+ if(!down||down[3]!==e.pointerId)return
+ let [i,x,y,id,t]=down,a=e.clientX-x,b=e.clientY-y
+ let clamp=v=>Math.min(24,Math.max(-24,v))
+ t.style.zIndex=4;t.firstElementChild.style.transform='translate('+clamp(a)+'px,'+clamp(b)+'px)'
+})
+sec.addEventListener('pointerup',e=>{
+ if(!down||down[3]!==e.pointerId)return
+ let [i,x,y,id,t]=down;down=null;t.style.zIndex='';t.firstElementChild.style.transform=''
+ let a=e.clientX-x,b=e.clientY-y,j=i+(Math.abs(a)>Math.abs(b)?Math.sign(a):7*Math.sign(b))
+ if(Math.max(Math.abs(a),Math.abs(b))<13||tool||board[i]===5){hit(i);return}
+ if(j>=0&&j<49&&adjacent(i,j)&&board[j]!==5){first=i;hit(j)}else info('请选择相邻糖果，星光小狗可以直接点')
+})
+sec.onpointercancel=()=>{if(down){down=null;paint()}}
 dlg.oncancel=e=>{if(ended&&page==='game')e.preventDefault()}
 render()
-</script><style>.journal>.row .pill{white-space:nowrap;padding:2cqw;font-size:3.6cqw}.journal>.row .btn{font-size:4.2cqw}.journal textarea{min-height:49cqw}.role{margin:2cqw auto}#toast{pointer-events:none}.board .art{clip-path:inset(2% 3%)}.item{overflow-wrap:anywhere}@media print{header,nav,.btn{display:none}main,section{height:auto;overflow:visible}}</style></html>
-
-
+</script><style>.journal>.row .pill{white-space:nowrap;padding:2cqw;font-size:3.6cqw}.journal>.row .btn{font-size:4.2cqw}.journal textarea{min-height:49cqw}.role{margin:2cqw auto}#toast{pointer-events:none}.board .art{clip-path:inset(2% 3%)}.item{overflow-wrap:anywhere}@media print{header,nav,.btn{display:none}main,section{height:auto;overflow:visible}}nav{padding:1.2cqw 2cqw calc(1.2cqw + env(safe-area-inset-bottom));display:flex;gap:2cqw}nav button{flex:1;display:flex;align-items:center;justify-content:center;gap:1.4cqw;height:14cqw;background:transparent;border:2px solid transparent;border-radius:4cqw;font-size:3.6cqw;font-weight:900}nav svg{width:8cqw;height:8cqw}nav em{font-size:2.2cqw;letter-spacing:.06em;margin-top:3px;color:#755e51}nav button.chosen{background:#ffd2dc;border-color:var(--b);box-shadow:1px 2px var(--b)}nav .chosen em{color:#a32022}nav button.chosen svg{animation:up .2s}
+.hud{margin:2cqw auto;background:#fff;border:2px solid;border-radius:4cqw;padding:2cqw 3cqw}.hud strong{font:bold italic 6cqw Arial;color:var(--r)}.meter{height:3cqw;margin:4.5cqw 4cqw 5cqw;border:2px solid;position:relative;background:white;border-radius:2cqw}.meter div{height:100%;background:#ffca18;border-radius:2cqw}.meter span{position:absolute;top:50%;transform:translate(-50%,-52%);font-size:8cqw;-webkit-text-stroke:1.5px #392117}.board{border:2px solid var(--b);box-shadow:0 3px #387f99;user-select:none;-webkit-user-select:none}.board button{position:relative;touch-action:none}.board button.pick,.board button.suggest{background:#fff099;outline:3px solid #e93830;outline-offset:-3px;border-radius:20%}.board button.pick i{scale:1.1}.dog:after{content:'✦';color:#ffcd19;position:absolute;right:0;top:-1cqw;font-size:5cqw;-webkit-text-stroke:1px #2b1e1a}.dog:after,.suggest i{animation:gleam .55s infinite alternate}@keyframes gleam{to{scale:.75;opacity:.55}}#feedback{text-align:center;margin:3cqw 0;font-size:3.6cqw}.tools{display:flex;gap:2cqw}.tools button{flex:1;min-height:11cqw;font-size:3.8cqw;padding:1cqw;box-shadow:0 2px var(--b)}.tools b{border-radius:50%;background:#fffc;width:5.4cqw}
+</style></html>
