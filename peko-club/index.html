@@ -6,7 +6,7 @@ main:has(.cover){width:100%}
 .cover button:active{transform:none}
 .cover button:before,.cover button:after{content:"";position:absolute;inset:0 0 auto;height:2.2dvh;background:repeating-linear-gradient(-45deg,#e50919 0 12px,transparent 12px 24px)}
 .cover button:after{top:auto;bottom:0}
-.cover .art{width:min(100%,52dvh)!important}
+.cover .art{width:min(100%,calc((100dvh - max(2.3dvh,env(safe-area-inset-top)) - max(2.3dvh,env(safe-area-inset-bottom))) * .512))!important}
 .cover button{padding: max(2.3dvh,env(safe-area-inset-top)) 0 max(2.3dvh,env(safe-area-inset-bottom))}
 .cover button:active i:last-child{transform:translateY(3px)}
 @media(min-aspect-ratio:4/5){
@@ -251,7 +251,7 @@ main:has(.cover){width:100%}
 .cover button:active{transform:none}
 .cover button:before,.cover button:after{content:"";position:absolute;inset:0 0 auto;height:2.2dvh;background:repeating-linear-gradient(-45deg,#e50919 0 12px,transparent 12px 24px)}
 .cover button:after{top:auto;bottom:0}
-.cover .art{width:min(100%,52dvh)!important}
+.cover .art{width:min(100%,calc((100dvh - max(2.3dvh,env(safe-area-inset-top)) - max(2.3dvh,env(safe-area-inset-bottom))) * .512))!important}
 .cover button{padding: max(2.3dvh,env(safe-area-inset-top)) 0 max(2.3dvh,env(safe-area-inset-bottom))}
 .cover button:active i:last-child{transform:translateY(3px)}
 @media(min-aspect-ratio:4/5){
