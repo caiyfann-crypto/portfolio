@@ -68,6 +68,7 @@ function modal(v,lock=false){dlg.innerHTML=panel((lock?'':btn('×','dlg.close()'
 function go(p,root){placed=-1;down=null;msg("");dlg.close();if(root!=null){tab=root;stack=[]}else if(page!==p)stack.push(page);page=p;render();sec.scrollTop=0}
 function back(){placed=-1;msg("");dlg.close();page=stack.pop()||['home','album','mine'][tab];render();sec.scrollTop=0}
 function render(){
+ gesture=null;queueMicrotask(()=>{if(page==="diary"){paintToolbar();sec.querySelectorAll(".paper .piece").forEach(b=>{let p=draft.stickers[b.dataset.piece]||draft.photoPos;fitPiece(b,p,p.zoom||1,p.angle||0,p.x,p.y)})}});
 let home=page==='home',root=['home','album','mine'].includes(page)
 $('nav').style.display=page==='cover'?'none':'flex'
 $('nav').innerHTML=['首页','收藏','我的'].map((v,i)=>{
@@ -114,7 +115,7 @@ function toy(i){return '<svg viewBox="0 0 64 64" fill="none" stroke="#2b1e1a" st
 function papers(d){return d?.stickers??(d?.sticker!=null?[{id:d.sticker,x:83,y:74}]:[])}
 let placed=-1
 function pieces(list,room=false){
- return list.map(({id,x,y},n)=>'<button type="button" aria-label="'+(room?names:prizes)[id]+'" data-piece="'+n+'" class="piece '+(placed===n?'activePiece':'')+'" style="left:'+x+'%;top:'+y+'%">'+(!room&&id===0?face(0,16):toy(id))+'</button>').join('')
+ return list.map(({id,x,y},n)=>'<button type="button" aria-label="'+(room?names:prizes)[id]+'" data-piece="'+n+'" class="piece '+(placed===n?'activePiece':'')+'" style="left:'+x+'%;top:'+y+'%;'+(room?'':transformStyle(list[n]))+'">'+(!room&&id===0?face(0,16):toy(id))+'</button>').join('')
 }
 function currentPieces(){return page==='room'?decor:draft.stickers}
 function addPiece(id){
@@ -127,15 +128,86 @@ function addPiece(id){
 function paperPhoto(){
  if(!draft.photo)return ''
  let {x,y}=draft.photoPos,n=draft.stickers.length
- return '<button type="button" aria-label="移动照片" class="piece snapshot '+(placed===n?'activePiece':'')+'" data-piece="'+n+'" style="left:'+x+'%;top:'+y+'%"><img draggable="false" alt="日记照片" src="'+draft.photo+'"></button>'
+ return '<button type="button" aria-label="移动照片" class="piece snapshot '+(placed===n?'activePiece':'')+'" data-piece="'+n+'" style="left:'+x+'%;top:'+y+'%;'+transformStyle(draft.photoPos)+'"><img draggable="false" alt="日记照片" src="'+draft.photo+'"></button>'
 }
 function removePlaced(){
  if(page==='diary'&&placed===draft.stickers.length){delete draft.photo;delete draft.photoPos}
  else currentPieces().splice(placed,1)
  placed=-1;render()
 }
+function transformStyle(p){return 'transform:translate(-50%,-50%) rotate('+(p.angle||0)+'deg) scale('+(p.zoom||1)+')'}
+function selectedData(){return draft.stickers[placed]||draft.photoPos}
+function fitPiece(b,p,z,a,x,y){
+ if(p.ratio){
+ const span=b.parentElement.clientWidth*.34
+ b.style.width=Math.min(span,span*p.ratio)+'px'
+ b.style.height=Math.min(span,span/p.ratio)+'px'
+ }
+ const r=b.parentElement.getBoundingClientRect(),t=a*Math.PI/180,c=Math.abs(Math.cos(t)),s=Math.abs(Math.sin(t))
+ const w=b.offsetWidth*c+b.offsetHeight*s,h=b.offsetHeight*c+b.offsetWidth*s
+ p.zoom=Math.max(.45,Math.min(3,z,(r.width-4)/w,(r.height-4)/h))
+ p.angle=Math.round(((a%360+540)%360-180)*100)/100
+ const dx=(w*p.zoom+3)*50/r.width,dy=(h*p.zoom+3)*50/r.height
+ p.x=Math.min(100-dx,Math.max(dx,x));p.y=Math.min(100-dy,Math.max(dy,y))
+ b.style.left=p.x+'%';b.style.top=p.y+'%';b.style.transform=transformStyle(p).slice(10)
+}
+function adjustPiece(k){
+ if(k===5){
+ const all=[...sec.querySelectorAll('.paper .piece')]
+ const next=all[(all.findIndex(b=>b.classList.contains('activePiece'))+1)%all.length]
+ if(next){all.forEach(b=>b.classList.toggle('activePiece',b===next));placed=+next.dataset.piece}
+ return
+ }
+ const b=sec.querySelector('.paper .activePiece')
+ if(!b)return
+ const p=selectedData(),z=p.zoom||1,a=p.angle||0
+ fitPiece(b,p,k===4?1:z*(k===0?1/1.15:k===1?1.15:1),k===4?0:a+(k===2?-15:k===3?15:0),p.x,p.y)
+}
+function paintToolbar(){
+ const bar=sec.querySelector('.paper + .pieceTools small')
+ if(bar)bar.innerHTML=placed<0?'点选照片或贴纸 · 双指缩放和旋转':['缩小','放大','左转','右转','复原','切换'].slice(0,draft.stickers.length+Number(!!draft.photo)>1?6:5).map((n,i)=>btn(n,'adjustPiece('+i+')','miniAdjust')).join('')
+}
+let gesture=null
+function measureGesture(g){
+ const [a,b=a]=[...g.points.values()]
+ return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),angle:Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI}
+}
+function anchorGesture(g){g.base=measureGesture(g);g.start={...g.p}}
+sec.addEventListener('pointerdown',e=>{
+ if(page!=='diary'||!e.target.closest('.paper'))return
+ if(gesture&&!gesture.b.isConnected)gesture=null
+ if(!gesture){
+  let b=e.target.closest('.piece')
+  if(!b){
+   placed=-1;sec.querySelector('.activePiece')?.classList.remove('activePiece')
+   sec.querySelector('.removePiece').disabled=true;paintToolbar();return
+  }
+  placed=+b.dataset.piece
+  sec.querySelector('.activePiece')?.classList.remove('activePiece')
+  b.classList.add('activePiece');sec.querySelector('.removePiece').disabled=false;paintToolbar()
+  gesture={b,p:selectedData(),points:new Map()}
+ }
+ const g=gesture
+ if(g.points.size>=2)return
+ e.preventDefault()
+ g.b.setPointerCapture(e.pointerId)
+ g.points.set(e.pointerId,{x:e.clientX,y:e.clientY});anchorGesture(g)
+})
+sec.addEventListener('pointermove',e=>{
+ const g=gesture
+ if(!g?.points.has(e.pointerId)||!g.b.isConnected)return
+ g.points.set(e.pointerId,{x:e.clientX,y:e.clientY})
+ let m=measureGesture(g),a=g.base,p=g.start,r=g.b.parentElement.getBoundingClientRect()
+ fitPiece(g.b,g.p,(p.zoom||1)*m.d/a.d,(p.angle||0)+m.angle-a.angle,p.x+100*(m.x-a.x)/r.width,p.y+100*(m.y-a.y)/r.height)
+})
+for(const type of ['pointerup','pointercancel','lostpointercapture'])sec.addEventListener(type,e=>{
+ if(!gesture?.points.delete(e.pointerId))return
+ if(gesture.points.size)anchorGesture(gesture);else gesture=null
+})
+
 function pieceTools(list){return '<div class="pieceTools"><small>拖动调整位置 · 点选后可移除</small>'+btn('移除','removePlaced()','pill pink removePiece').replace('<button ',placed<0?' <button disabled ':'<button ')+'</div>'}
 sec.addEventListener('pointerdown',e=>{
+ if(page!=='room')return
  let b=e.target.closest('.piece')
  if(!b||!e.isPrimary)return
  let list=currentPieces(),r=b.parentElement.getBoundingClientRect(),box=b.getBoundingClientRect()
@@ -167,7 +239,8 @@ views.room=()=>title('过家家小屋','MY DOLLHOUSE')+'<div class="room canvas"
 views.diary=()=>art(3,0,110,852,287)+'<div class="box journal center">★　━━　❤️　━━　★<article><div class=bar>✉　'+draft.date+'　▮▮▮</div><h2>今天心情怎么样？</h2>'+emotions(draft.mood)+'<hr>今日身份　<select onchange="draft.role=+this.value">'+roles.map((r,i)=>'<option value="'+i+'" '+(i===draft.role?'selected':'')+'>'+r+'</option>').join('')+'</select><div class="canvas paper"><textarea maxlength="500" oninput="draft.text=this.value" placeholder="今天有什么小快乐？">'+esc(draft.text)+'</textarea>'+paperPhoto()+pieces(draft.stickers)+'</div>'+pieceTools(draft.stickers)+'</article>'+line(btn('贴纸','stickers()','pill'),'<label class=pill>照片<input hidden type=file accept="image/*" onchange="photo(this,0)"></label>',btn('音乐','music()','pill'),btn('保存日记','writeDay()','btn'))+'</div>'
 
 function writeDay(){let old=s.days[draft.date];s.days[draft.date]={...draft};if(!save()){if(old)s.days[draft.date]=old;else delete s.days[draft.date];return}selected=draft.date;month=selected.slice(0,7);if(selected===today()){mood=draft.mood;s.role=draft.role;save()}modal('<h2>日记已保存</h2>'+center(face(draft.mood,32))+'<p>'+selected+' · '+moods[draft.mood]+'</p>今天的小快乐，收好啦！<hr>'+line(btn('返回首页',"go('home',0)",'btn blue'),btn('查看日记',"go('album',1)")))}
-function photo(el,task){let target=draft,file=el.files[0];if(!file)return;let img=new Image;img.onload=()=>{URL.revokeObjectURL(img.src);let c=document.createElement('canvas'),r=Math.min(1,720/Math.max(img.width,img.height));c.width=img.width*r;c.height=img.height*r;c.getContext('2d').drawImage(img,0,0,c.width,c.height);let data=c.toDataURL('image/jpeg',.74);if(task){s.days[today()]={mood,role:s.role,...day(),photo:data};toggle(2)}else if(page==='diary'&&target===draft){draft.photo=data;placed=draft.stickers.length;render()}};img.onerror=()=>{URL.revokeObjectURL(img.src);msg('照片读取失败，请换一张试试')};img.src=URL.createObjectURL(file)}
+function photo(el,task){let target=draft,file=el.files[0];if(!file)return;let img=new Image;img.onload=()=>{URL.revokeObjectURL(img.src);let c=document.createElement('canvas'),r=Math.min(1,720/Math.max(img.width,img.height));c.width=img.width*r;c.height=img.height*r;c.getContext('2d').drawImage(img,0,0,c.width,c.height);let data=c.toDataURL('image/jpeg',.74);if(task){s.days[today()]={mood,role:s.role,...day(),photo:data};toggle(2)}else if(page==='diary'&&target===draft){if(!draft.photo&&draft.stickers.some(t=>Math.abs(t.x-78)<30&&Math.abs(t.y-70)<42))draft.photoPos.x=23;
+ draft.photoPos.ratio=img.width/img.height;draft.photo=data;placed=draft.stickers.length;render()}};img.onerror=()=>{URL.revokeObjectURL(img.src);msg('照片读取失败，请换一张试试')};img.src=URL.createObjectURL(file)}
 function shift(n){let d=new Date(month+'-01T12:00:00');d.setMonth(d.getMonth()+n);month=date(d).slice(0,7);selected=month===today().slice(0,7)?today():month+'-01';render()}
 views.album=()=>{let d=new Date(month+'-01T12:00:00'),a=s.days[selected],html=[...'日一二三四五六'].map(x=>'<b>'+x+'</b>').join('')+'<i></i>'.repeat(d.getDay());while(date(d).startsWith(month)){let k=date(d);html+='<button '+(k>today()?'disabled':'')+' class="'+(k===selected?'on':'')+'" onclick="selected=\''+k+'\';render()">'+(s.days[k]?face(s.days[k].mood,7):'')+d.getDate()+'</button>';d.setDate(d.getDate()+1)}
 return art(8,0,103,934,289)+panel(line(btn('<svg class="arr" aria-label="上一个" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5L8 12L15 19"/></svg>','shift(-1)','pill blue'),month.replace('-',' 年 ')+' 月',btn('<svg class="arr" aria-label="下一个" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5L16 12L9 19"/></svg>','shift(1)','pill blue'))+'<hr><div class=cal>'+html+'</div>')+panel(line(selected,a?moods[a.mood]+' · '+roles[a.role]:'')+'<p style="overflow-wrap:anywhere">'+esc(a?.text||'')+'</p>'+(a?.photo?'<img class=photo src="'+a.photo+'">':'')+papers(a).map(p=>prize(p.id,14)).join('')+(selected<=today()?btn(a?'查看 / 编辑日记':'写日记','edit(selected)','pill blue'):'还没到这一天'))+to('打开童年档案室','book')+to('本月营业报告','report','btn yellow')}
@@ -385,4 +458,10 @@ main:has(.cover){width:100%}
 .pick .sweet svg,.suggest .sweet svg{filter:drop-shadow(1.5px 0 #ffb500) drop-shadow(-1.5px 0 #ffb500) drop-shadow(0 1.5px #ffb500) drop-shadow(0 -1.5px #ffb500)}
 .board .dog:after{content:none}
 .board .dog .sweet svg path:last-child{animation:gleam .55s infinite alternate;transform-origin:49px 13px}
+.paper + .pieceTools small{display:flex;gap:.6cqw;align-items:center}
+.paper + .pieceTools{min-height:9cqw}
+.miniAdjust{border:1.5px solid var(--b);border-radius:3cqw;background:#fff6df;font-size:3cqw;font-weight:800;min-width:9.7cqw;height:9cqw;padding:0}
+.miniAdjust:nth-child(3),.miniAdjust:nth-child(4){background:#d8efff}
+.paper .piece{touch-action:none;-webkit-touch-callout:none}
+.paper .activePiece{outline-offset:0}
 </style></html>
