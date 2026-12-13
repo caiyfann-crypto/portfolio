@@ -307,10 +307,21 @@ function finish(){modal('<h2>'+(stars()?'摸鱼成功！':'再来挑战吧！')+
 function pause(){modal('<h2>休息一下</h2>'+btn('继续游戏','dlg.close()')+btn('重新开始','dlg.close();start();render()','btn yellow')+btn('返回首页',"go('home',0)",'btn blue'))}
 views.game=()=>{if(!board.length||ended)start();return art(2,0,106,934,283)+'<div id=play>'+gameUI()+'</div>'}
 function paint(){$('#play').innerHTML=gameUI()}
+function candyShape(v){
+ const shapes=[
+ '<g transform="rotate(18 32 32)"><path fill="#ff3938" d="M31 17C6 11 4 38 24 55Q32 62 40 55C60 38 58 11 31 17Z"/><path fill="#81c647" d="M32 10C25 2 19 7 23 12C6 9 12 23 27 19Q32 29 37 19C53 24 58 10 41 12C45 4 36 3 32 10Z"/><path stroke="#fff6cb" stroke-width="4" d="M21 29v2M32 32v2M43 29v2M25 41v2M38 41v2M32 49v1"/></g>',
+ '<path fill="#a0ddff" d="M20 14V19C20 24 12 24 12 33V51Q12 58 21 58H43Q52 58 52 51V33C52 24 44 24 44 19V14Z"/><path stroke="none" fill="#fff" d="M14 32H50V46H14Z"/><rect x="18" y="6" width="28" height="11" rx="5" fill="#479df3"/><path stroke="white" d="M20 29l4 -4"/>',
+ '<g transform="rotate(-26 32 32)"><path fill="#ffde27" d="M18 26L6 19L2 26L4 32L2 38L6 45L18 38H46L58 45L62 38L60 32L62 26L58 19L46 26Z"/><circle cx="32" cy="32" r="17" fill="#ffdb19"/><path stroke="white" stroke-width="6" d="M37 19L21 41M44 25L29 46"/></g>',
+ '<path fill="white" d="M28 30L11 54Q9 61 17 59L36 35Z"/><circle cx="36" cy="25" r="20" fill="#ff739d"/><path stroke="white" stroke-width="4" d="M36 25C32 22 31 30 37 30C48 29 44 14 34 15C18 17 21 41 39 40Q52 38 53 22"/>',
+ '<rect x="10" y="11" width="44" height="42" rx="7" fill="#ac5835"/><g fill="#e79c59" stroke-width="1.6"><rect x="12" y="13" width="19" height="18" rx="4"/><rect x="33" y="13" width="19" height="18" rx="4"/><rect x="12" y="33" width="19" height="18" rx="4"/><rect x="33" y="33" width="19" height="18" rx="4"/></g><path stroke="#ffca7c" d="M17 18h6M38 18h6M17 38h6M38 38h6"/>',
+ toys[2]+'<path fill="#ffda24" stroke-width="2" d="M49 2L52 10L60 13L52 16L49 24L46 16L38 13L46 10Z"/>']
+ return '<i class="sweet"><svg viewBox="0 0 64 64" fill="none" stroke="#2b1e1a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">'+shapes[v]+'</svg></i>'
+}
+
 function gameUI(){
 return '<div class="hud row"><b>剩余 <strong>'+moves+'</strong> 步</b><b>得分 <strong>'+points+'</strong></b>'+btn('Ⅱ','pause()','pill yellow')+'</div><div class="meter"><div style="width:'+Math.min(100,points/20)+'%"></div>'+[500,1200,2000].map(v=>'<span style="left:'+v/20+'%;color:'+(points>=v?'#ffca18':'white')+'">★</span>').join('')+'</div><div class=board>'+board.map((v,i)=>{
-let [x,y]=[[68,632],[184,632],[298,632],[418,632],[651,736],[527,837]][v]
-return '<button aria-label="'+['草莓','牛奶','奶糖','棒棒糖','巧克力','星光小黄狗'][v]+'" data-index="'+i+'" class="'+(i===first?'pick ':'')+(v===5?'dog':'')+'" onclick="if(!event.detail)hit('+i+')">'+art(2,x,y,103,97,11.4)+'</button>'}).join('')+'</div><div id="feedback" role="status">滑动或点选相邻两格，连成三个即可消除</div><div class=tools>'+['敲一下','重排','提示'].map((t,i)=>'<button '+(!counts[i]?'disabled':'')+' class="pill '+[tool?'yellow':'pink','blue','yellow'][i]+'" onclick="use('+i+')">'+t+' <b>'+counts[i]+'</b></button>').join('')+'</div><p class="tiny center">✦ 横竖五连获得星光小黄狗，轻点清除周围九格</p>'
+
+return '<button aria-label="'+['草莓','牛奶','奶糖','棒棒糖','巧克力','星光小黄狗'][v]+'" data-index="'+i+'" class="'+(i===first?'pick ':'')+(v===5?'dog':'')+'" onclick="if(!event.detail)hit('+i+')">'+candyShape(v)+'</button>'}).join('')+'</div><div id="feedback" role="status">滑动或点选相邻两格，连成三个即可消除</div><div class=tools>'+['敲一下','重排','提示'].map((t,i)=>'<button '+(!counts[i]?'disabled':'')+' class="pill '+[tool?'yellow':'pink','blue','yellow'][i]+'" onclick="use('+i+')">'+t+' <b>'+counts[i]+'</b></button>').join('')+'</div><p class="tiny center">✦ 横竖五连获得星光小黄狗，轻点清除周围九格</p>'
 }
 sec.addEventListener('pointerdown',e=>{
  if(busy||down||e.target.dataset.index==null||!e.isPrimary)return
@@ -352,4 +363,13 @@ main:has(.cover){width:100%}
 .pill:has(>.arr:only-child):not(.blue),.pill[onclick^="shift"]{padding:0;width:10cqw;height:10cqw;border-radius:50%;display:grid;place-items:center;box-shadow:1px 2px var(--r)}
 .item:after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M8 16H24M17 9L24 16L17 23' fill='none' stroke='%232b1e1a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");border:1.6px solid var(--b)}
 .item:nth-of-type(even):after{background-color:#afe0f5}
+.sweet{display:block;width:92%;margin:auto;pointer-events:none;position:relative}
+.sweet svg{display:block;width:100%}
+.board button:active{transform:none}
+.board button.pick,.board button.suggest{background:white;outline:none;border-radius:0;z-index:2}
+.board button.pick:nth-child(even),.board button.suggest:nth-child(even){background:#ddf4ff}
+.board button.pick i{scale:1.13;rotate:-8deg}
+.pick .sweet svg,.suggest .sweet svg{filter:drop-shadow(1.5px 0 #ffb500) drop-shadow(-1.5px 0 #ffb500) drop-shadow(0 1.5px #ffb500) drop-shadow(0 -1.5px #ffb500)}
+.board .dog:after{content:none}
+.board .dog .sweet svg path:last-child{animation:gleam .55s infinite alternate;transform-origin:49px 13px}
 </style></html>
