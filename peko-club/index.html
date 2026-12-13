@@ -19,6 +19,37 @@ main:has(.cover){width:100%}
 .pill:has(>.arr:only-child):not(.blue),.pill[onclick^="shift"]{padding:0;width:10cqw;height:10cqw;border-radius:50%;display:grid;place-items:center;box-shadow:1px 2px var(--r)}
 .item:after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M8 16H24M17 9L24 16L17 23' fill='none' stroke='%232b1e1a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");border:1.6px solid var(--b)}
 .item:nth-of-type(even):after{background-color:#afe0f5}
+ .canvas{position:relative;isolation:isolate}
+.paper{margin-top:2cqw}
+.paper textarea{resize:none;display:block}
+.wall{position:absolute;left:68%;top:57.8%;width:15%;height:8.5%;background:#d6eeb9}
+.piece,.piece:active{display:grid;place-items:center;position:absolute;width:21%;aspect-ratio:1;transform:translate(-50%,-50%);touch-action:none;user-select:none;cursor:grab;border:0;padding:0;background:none;box-shadow:none;transition:none}
+.room .piece{width:12%}
+.piece>*{pointer-events:none}
+.piece svg,.tray svg,.prizeArt svg{display:block;width:100%}
+.piece .art{border-radius:50%;outline:2px solid white}
+.activePiece{outline:1.5px dashed #bc2934;border-radius:25%;z-index:1}
+.piece:active{cursor:grabbing}
+.pieceTools{display:flex;align-items:center;justify-content:space-between;margin:2cqw 0}
+.pieceTools small{font-size:3.1cqw}
+.removePiece{font-size:3.2cqw;padding:1.3cqw 3cqw}
+.removePiece:disabled{opacity:.45}
+.tray{display:grid;grid-template-columns:repeat(5,1fr);gap:1.6cqw;margin-top:2cqw}
+.tray button{border:1.5px solid;border-radius:3cqw;padding:1cqw;background:#ffe0df;font-size:2.8cqw}
+.tray button:nth-child(even){background:#daefff}
+.tray button:nth-child(3n){background:#fff1b4}
+.prizeArt,.portrait{display:block;margin:auto}
+.portrait{position:relative;margin-bottom:1.6cqw;aspect-ratio:1;border-radius:50%;overflow:hidden;border:1.8px solid var(--b);background:#fff}
+.portrait .art{position:absolute;width:122%!important;max-width:none;left:-11%;top:-3%}
+.portrait.a0 .art{width:122%!important;left:-11%;top:-5%}
+.portrait.a1 .art,.portrait.a2 .art{width:103%!important;left:-1.5%;top:-1.5%}
+.pickedAvatar .portrait{outline:2px solid var(--r);outline-offset:3px}
+.grid:has(.portrait){row-gap:4cqw;margin:4cqw auto}
+.canvas .piece .art{max-width:94%}
+.pickedAvatar{color:var(--r)}
+.icon0{clip-path:polygon(0 19%,21% 19%,21% 8%,33% 8%,38% 0,67% 0,72% 8%,84% 8%,84% 19%,100% 19%,100% 100%,0 100%)}
+.icon1{clip-path:polygon(0 0,100% 0,100% 95%,46% 95%,38% 100%,15% 100%,13% 95%,0 95%)}
+.icon2{clip-path:polygon(0 0,100% 0,100% 98%,90% 98%,87% 100%,9% 100%,7% 98%,0 98%)}
 </style>
 <main><section></section><nav></nav><div id=toast role=status></div></main><dialog></dialog>
 <script>
@@ -29,10 +60,10 @@ function save(){try{localStorage.setItem(key,JSON.stringify(s));return true}catc
 function earn(n,title){s.coins+=n;s.log.unshift([today(),new Date().toTimeString().slice(0,5),title,n]);save()}
 function msg(x){clearTimeout(flash);$('#toast').textContent=x;flash=setTimeout(()=>$('#toast').textContent='',2000)}
 function art(i,x,y,w,h,size=92){let W=[2,4,5,8,16,17,20].includes(i)?934:852,H=W==934?1684:1846;return '<i aria-hidden="true" class="art" style="width:'+size+'cqw;aspect-ratio:'+w+'/'+h+';background-image:url(assets/'+i+'.webp);background-size:'+W/w*100+'% auto;background-position:'+x/(W-w||1)*100+'% '+y/(H-h)*100+'%"></i>'}
-const face=(i,z=14)=>art(0,37+i*155,803,146,146,z),icon=(i,z=15)=>art(0,74,1203+i*161,186,150,z),btn=(v,f,c='btn')=>'<button class="'+c+'" onclick="'+f+'">'+v+'</button>',to=(v,p,c)=>btn(v,"go('"+p+"')",c),line=(...a)=>'<div class=row>'+a.join('')+'</div>',panel=v=>'<div class="box stripe">'+v+'</div>',title=(t,e='')=>'<h1>'+t+'</h1><div class=center><em>'+e+'</em></div>',center=x=>'<div class=line>'+x+'</div>',item=(a,b,p,img='')=>to(img+'<span><b>'+a+'</b><br><small>'+b+'</small></span>',p,'item')
+const face=(i,z=14)=>art(0,[36,193,350,505,662][i],799,152,152,z),icon=(i,z=15)=>art(0,[100,85,54][i],[1206,1378,1533][i],[135,161,221][i],[153,134,141][i],z).replace('class="art','class="icon'+i+' art'),btn=(v,f,c='btn')=>'<button class="'+c+'" onclick="'+f+'">'+v+'</button>',to=(v,p,c)=>btn(v,"go('"+p+"')",c),line=(...a)=>'<div class=row>'+a.join('')+'</div>',panel=v=>'<div class="box stripe">'+v+'</div>',title=(t,e='')=>'<h1>'+t+'</h1><div class=center><em>'+e+'</em></div>',center=x=>'<div class=line>'+x+'</div>',item=(a,b,p,img='')=>to(img+'<span><b>'+a+'</b><br><small>'+b+'</small></span>',p,'item')
 function modal(v,lock=false){dlg.innerHTML=panel((lock?'':btn('×','dlg.close()','close'))+v);if(!dlg.open)dlg.showModal()}
-function go(p,root){down=null;msg("");dlg.close();if(root!=null){tab=root;stack=[]}else if(page!==p)stack.push(page);page=p;render();sec.scrollTop=0}
-function back(){msg("");dlg.close();page=stack.pop()||['home','album','mine'][tab];render();sec.scrollTop=0}
+function go(p,root){placed=-1;down=null;msg("");dlg.close();if(root!=null){tab=root;stack=[]}else if(page!==p)stack.push(page);page=p;render();sec.scrollTop=0}
+function back(){placed=-1;msg("");dlg.close();page=stack.pop()||['home','album','mine'][tab];render();sec.scrollTop=0}
 function render(){
 let home=page==='home',root=['home','album','mine'].includes(page)
 $('nav').style.display=page==='cover'?'none':'flex'
@@ -55,7 +86,8 @@ gacha(){return art(1,0,133,853,1080)+btn('扭一次　｜　⭐ 1 甜蜜币','sp
 book(){return art(4,0,100,934,304)+panel(line('营业印章',to('查看全部 <svg class="arr" aria-label="下一个" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5L16 12L9 19"/></svg>','records','link'))+historyList(3)+'<hr>'+line('扭蛋贴纸',s.items.length+' / 6')+collection()+btn('翻阅心情日记','edit()'))+line(to('过家家小屋','room','btn blue'),to('身份卡图鉴','roles','btn yellow'))}}
 function choose(i){candidate=i??((page==='role'?candidate:s.role)+1+Math.floor(Math.random()*5))%6;go('role')}
 function accept(){s.role=candidate;if(day().checked)day().role=candidate;save();go('home',0);msg('今日身份 · '+roles[candidate])}
-function prize(i,z=19){return i<4?art(4,142+241*(i%3),935+218*Math.floor(i/3),215,154,z):art(26,i===4?41:630,1291,182,184,z)}
+function prize(i,z=19){return i<4?art(4,[142,389,624,161][i],[935,936,933,1147][i],[216,207,209,181][i],[159,154,160,160][i],z):'<span class=prizeArt style="width:'+z+'cqw">'+toy(i)+'</span>'}
+
 function collection(){return '<div class=grid>'+prizes.map((v,i)=>s.items.includes(i)?btn(prize(i)+v,'detail('+i+')',''):btn('<div class=score>?</div>未解锁',"go('gacha')",'')).join('')+'</div>'}
 function spin(){if(!s.coins)return modal('<h2>甜蜜币不足</h2><p>还差 1 枚就能扭蛋啦！</p>'+line(to('玩消消乐','game','btn blue'),btn(day().checked?'去做任务':'去打卡',day().checked?"go('tasks')":"go('home',0)")))
 let i=Math.floor(Math.random()*6),fresh=!s.items.includes(i);if(fresh){s.items.push(i);s.got??={};s.got[i]=today()};earn(-1,'童年扭蛋屋');render();modal('<h2>'+(fresh?'扭到新贴纸啦！':'又见面啦！')+'</h2><div class="line pop">'+prize(i,49)+'</div><h2>'+prizes[i]+'</h2>已收入童年档案室<hr>'+line(to('查看收藏','book','btn blue'),btn('再扭一次','spin()')))}
@@ -63,18 +95,77 @@ function detail(i){modal('<h2>贴纸详情</h2>'+center(prize(i,52))+prizes[i]+'
 
 function historyList(n=999){return days().slice(0,n).map(k=>btn(line(face(s.days[k].mood,10),k+'　'+moods[s.days[k].mood]+' <svg class="arr" aria-label="下一个" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5L16 12L9 19"/></svg>'),"edit('"+k+"')",'list')).join('')||'<p>今天还没有记录，写下第一篇吧。</p>'}
 views.records=()=>title('营业记录','MY DAYS')+btn('写今日日记','edit()')+panel(historyList())
-function edit(k=today(),i){draft={date:k,mood,role:s.role,text:'',...s.days[k]};if(i!=null)draft.sticker=i;go('diary')}
-views.diary=()=>art(3,0,110,852,287)+'<div class="box journal center">★　━━　❤️　━━　★<article><div class=bar>✉　'+draft.date+'　▮▮▮</div><h2>今天心情怎么样？</h2>'+emotions(draft.mood)+'<hr>今日身份　<select onchange="draft.role=+this.value">'+roles.map((r,i)=>'<option value="'+i+'" '+(i===draft.role?'selected':'')+'>'+r+'</option>').join('')+'</select><textarea maxlength="500" oninput="draft.text=this.value" placeholder="今天有什么小快乐？">'+esc(draft.text)+'</textarea>'+(draft.photo?btn('<img class=photo src="'+draft.photo+'" alt="移除照片">','delete draft.photo;render()',''):'')+(draft.sticker!=null?center(btn(prize(draft.sticker,24),'delete draft.sticker;render()','')):'')+'</article>'+line(btn('贴纸','stickers()','pill'),'<label class=pill>照片<input hidden type=file accept="image/*" onchange="photo(this,0)"></label>',btn('音乐','music()','pill'),btn('保存日记','writeDay()','btn'))+'</div>'
-function stickers(){modal('<h2>我的贴纸</h2>'+(s.items.length?'<div class=grid>'+s.items.map(i=>btn(prize(i)+prizes[i],'draft.sticker='+i+';dlg.close();render()','')).join('')+'</div>':'先去童年扭蛋屋收集一张贴纸吧！'))}
+const names=['红蝴蝶结','草莓糖','小黄狗','摸鱼掌机','草莓牛奶','小熊玩偶','太阳花','爱心台灯','星星抱枕','樱桃闹钟']
+const toys=[
+'<path fill="#ed3041" d="M30 29Q2 5 5 28T30 36Q60 59 58 32T30 29Z"/><path d="M17 26L29 32L17 35M46 26L36 32L47 35"/><rect x="25" y="22" width="14" height="18" rx="6" fill="#ff9db1"/>',
+'<path fill="#ffabc6" d="M19 26L4 19V45L19 38H45L60 45V19L45 26Z"/><rect x="14" y="14" width="36" height="36" rx="14" fill="#fff1f5"/><path fill="#ed2834" d="M23 30Q26 23 32 27Q46 22 39 36L32 42Q23 39 23 30Z"/><path stroke="#338e51" stroke-width="4" d="M27 23L32 26L36 21"/>',
+'<path fill="#fff19f" d="M14 21Q8 10 3 21Q1 35 11 33C3 59 58 59 53 33Q64 35 60 21Q56 10 49 21Q32 8 14 21Z"/><path d="M22 28v3M42 28v3" stroke-width="5"/><ellipse cx="32" cy="36" rx="4" ry="3" fill="#321c18"/><path d="M24 44Q35 48 44 41"/><path fill="#f14040" d="M36 45Q36 33 45 41L44 42Z"/>',
+'<g transform="rotate(-10 32 32)"><rect x="9" y="6" width="46" height="52" rx="6" fill="#83cef2"/><rect x="15" y="12" width="34" height="23" rx="3" fill="white"/><path fill="#ef3141" stroke="none" d="M32 31L22 21Q22 13 32 19Q42 13 42 21Z"/><path stroke-width="5" d="M17 46h11M22 41v11"/><circle fill="red" cx="44" cy="45" r="4"/></g>',
+'<path fill="white" d="M18 6H46V15L52 24V58H12V24L18 15Z"/><path d="M18 15H46M12 24H52"/><path fill="#f53143" d="M21 38Q21 30 32 34Q47 29 41 43L32 51Q22 47 21 38Z"/><path stroke="#388448" stroke-width="5" d="M26 30L32 34L38 29"/>',
+'<g fill="#ffce69"><ellipse cx="32" cy="42" rx="17" ry="15"/><circle cx="13" cy="48" r="10"/><circle cx="51" cy="48" r="10"/><path d="M16 14C3 -1 0 23 12 22Q9 39 32 39T52 22C65 23 61 -1 48 14Q32 5 16 14Z"/></g><path d="M23 22v2M41 22v2" stroke-width="4"/><circle cx="32" cy="28" r="3" fill="#362324"/><path fill="#e32a38" d="M23 36L41 46V36L23 46Z"/>',
+'<path fill="#77ba81" d="M32 38Q3 35 8 21Q26 18 32 38Q38 18 56 21Q61 35 32 38ZM32 38V15"/><path fill="white" d="M32 6C41 -1 45 7 43 12C57 10 57 26 43 24C41 36 32 30 32 26C23 36 15 29 19 23C6 24 10 9 21 12Q20 1 32 6Z"/><circle cx="32" cy="17" r="7" fill="#ffcf44"/><path fill="#ff9ba5" d="M14 35H50L45 58H19Z"/><path stroke="white" stroke-width="5" d="M25 44h.1M39 44h.1M32 52h.1"/>',
+'<path d="M32 32V55M46 34V44"/><rect x="16" y="51" width="32" height="8" rx="4" fill="#ffce54"/><path fill="#ffacc9" d="M18 7H46L56 35H8Z"/><path fill="#e52b39" d="M32 29L23 20Q22 12 32 17Q42 12 41 20Z"/>',
+'<path fill="#ffdb53" d="M32 4L41 21L60 25L47 39L49 58L32 49L15 58L17 39L4 25L23 21Z"/><path d="M25 30v2M39 30v2M28 38Q32 42 36 38"/>',
+'<path d="M22 49L15 58M42 49L49 58"/><path fill="#ed3c40" d="M8 22Q3 3 25 8ZM56 22Q61 3 39 8Z"/><circle cx="32" cy="33" r="22" fill="#ec3544"/><circle cx="32" cy="33" r="17" fill="#fff8dd"/><path d="M32 21V33L41 37"/>']
+function toy(i){return '<svg viewBox="0 0 64 64" fill="none" stroke="#2b1e1a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">'+toys[i]+'</svg>'}
+function papers(d){return d?.stickers??(d?.sticker!=null?[{id:d.sticker,x:83,y:74}]:[])}
+let placed=-1
+function pieces(list,room=false){
+ return list.map(({id,x,y},n)=>'<button type="button" aria-label="'+(room?names:prizes)[id]+'" data-piece="'+n+'" class="piece '+(placed===n?'activePiece':'')+'" style="left:'+x+'%;top:'+y+'%">'+(!room&&id===0?face(0,16):toy(id))+'</button>').join('')
+}
+function currentPieces(){return page==='room'?decor:draft.stickers}
+function addPiece(id){
+ let list=currentPieces(),room=page==='room'
+ let slots=room?[[75,62],[66,39],[18,64],[44,38],[82,39],[30,64],[56,62]]:[[84,80],[17,80],[50,80],[84,48],[17,48],[50,48]]
+ let [x,y]=slots.find(([x,y])=>list.every(p=>Math.hypot(x-p.x,y-p.y)>12))||[50,50]
+ placed=list.push({id,x,y})-1
+ dlg.close();render()
+}
+function pieceTools(list){return '<div class="pieceTools"><small>拖动调整位置 · 点选后可移除</small>'+btn('移除','currentPieces().splice(placed,1);placed=-1;render()','pill pink removePiece').replace('<button ',placed<0?' <button disabled ':'<button ')+'</div>'}
+sec.addEventListener('pointerdown',e=>{
+ let b=e.target.closest('.piece')
+ if(!b||!e.isPrimary)return
+ let list=currentPieces(),r=b.parentElement.getBoundingClientRect(),box=b.getBoundingClientRect()
+ placed=+b.dataset.piece
+ let p=list[placed],x=p.x,y=p.y
+ sec.querySelector('.activePiece')?.classList.remove('activePiece')
+ b.classList.add('activePiece');sec.querySelector('.removePiece').disabled=false
+ b.setPointerCapture(e.pointerId)
+ b.onpointermove=m=>{
+ if(m.pointerId!==e.pointerId)return
+ let dx=box.width*50/r.width,dy=box.height*50/r.height
+ p.x=Math.max(dx,Math.min(100-dx,x+(m.clientX-e.clientX)*100/r.width))
+ p.y=Math.max(dy,Math.min(100-dy,y+(m.clientY-e.clientY)*100/r.height))
+ b.style.left=p.x+'%';b.style.top=p.y+'%'
+ }
+ b.onlostpointercapture=()=>b.onpointermove=null
+})
+function edit(k=today(),i){
+ draft={date:k,mood,role:s.role,text:'',...s.days[k],stickers:structuredClone(papers(s.days[k]))}
+ delete draft.sticker;placed=-1;go('diary');if(i!=null)addPiece(i)
+}
+function stickers(){modal('<h2>我的贴纸</h2>'+(s.items.length?'<div class=grid>'+s.items.map(i=>btn((i===0?face(0,16):'<span class=prizeArt style="width:16cqw">'+toy(i)+'</span>')+prizes[i],'addPiece('+i+')','')).join('')+'</div>':to('去扭蛋屋收集贴纸','gacha')))}
+function readRoom(){
+ return s.room.flatMap((v,i)=>!v?[]:typeof v==='object'?[{...v}]:[{id:['🎀','🍬','🐶','🎮','🥛','🧸','🌼'].indexOf(v),x:[44,66,75][i],y:[38,39,62][i]}])
+}
+let decor=readRoom()
+views.room=()=>title('过家家小屋','MY DOLLHOUSE')+'<div class="room canvas">'+art(26,0,248,853,930)+'<div class=wall></div>'+pieces(decor,true)+'</div>'+pieceTools(decor)+panel(line('<b>我的摆件</b>','<small>点一下，放进小屋</small>')+'<div class=tray>'+[6,5,8,9,7,...s.items.filter(i=>i!==5)].map(i=>btn(toy(i)+names[i],'addPiece('+i+')','')).join('')+'</div>')+line(to('扭蛋屋','gacha','btn blue'),btn('保存布置',"s.room=structuredClone(decor);if(save()){placed=-1;render();msg('小屋已保存')}"))
+
+views.diary=()=>art(3,0,110,852,287)+'<div class="box journal center">★　━━　❤️　━━　★<article><div class=bar>✉　'+draft.date+'　▮▮▮</div><h2>今天心情怎么样？</h2>'+emotions(draft.mood)+'<hr>今日身份　<select onchange="draft.role=+this.value">'+roles.map((r,i)=>'<option value="'+i+'" '+(i===draft.role?'selected':'')+'>'+r+'</option>').join('')+'</select><div class="canvas paper"><textarea maxlength="500" oninput="draft.text=this.value" placeholder="今天有什么小快乐？">'+esc(draft.text)+'</textarea>'+pieces(draft.stickers)+'</div>'+pieceTools(draft.stickers)+(draft.photo?btn('<img class=photo src="'+draft.photo+'" alt="移除照片">','delete draft.photo;render()',''):'')+'</article>'+line(btn('贴纸','stickers()','pill'),'<label class=pill>照片<input hidden type=file accept="image/*" onchange="photo(this,0)"></label>',btn('音乐','music()','pill'),btn('保存日记','writeDay()','btn'))+'</div>'
+
 function writeDay(){let old=s.days[draft.date];s.days[draft.date]={...draft};if(!save()){if(old)s.days[draft.date]=old;else delete s.days[draft.date];return}selected=draft.date;month=selected.slice(0,7);if(selected===today()){mood=draft.mood;s.role=draft.role;save()}modal('<h2>日记已保存</h2>'+center(face(draft.mood,32))+'<p>'+selected+' · '+moods[draft.mood]+'</p>今天的小快乐，收好啦！<hr>'+line(btn('返回首页',"go('home',0)",'btn blue'),btn('查看日记',"go('album',1)")))}
 function photo(el,task){let file=el.files[0];if(!file)return;let img=new Image;img.onload=()=>{URL.revokeObjectURL(img.src);let c=document.createElement('canvas'),r=Math.min(1,720/Math.max(img.width,img.height));c.width=img.width*r;c.height=img.height*r;c.getContext('2d').drawImage(img,0,0,c.width,c.height);let data=c.toDataURL('image/jpeg',.74);if(task){s.days[today()]={mood,role:s.role,...day(),photo:data};toggle(2)}else{draft.photo=data;render()}};img.src=URL.createObjectURL(file)}
 function shift(n){let d=new Date(month+'-01T12:00:00');d.setMonth(d.getMonth()+n);month=date(d).slice(0,7);selected=month===today().slice(0,7)?today():month+'-01';render()}
 views.album=()=>{let d=new Date(month+'-01T12:00:00'),a=s.days[selected],html=[...'日一二三四五六'].map(x=>'<b>'+x+'</b>').join('')+'<i></i>'.repeat(d.getDay());while(date(d).startsWith(month)){let k=date(d);html+='<button '+(k>today()?'disabled':'')+' class="'+(k===selected?'on':'')+'" onclick="selected=\''+k+'\';render()">'+(s.days[k]?face(s.days[k].mood,7):'')+d.getDate()+'</button>';d.setDate(d.getDate()+1)}
-return art(8,0,103,934,289)+panel(line(btn('<svg class="arr" aria-label="上一个" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5L8 12L15 19"/></svg>','shift(-1)','pill blue'),month.replace('-',' 年 ')+' 月',btn('<svg class="arr" aria-label="下一个" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5L16 12L9 19"/></svg>','shift(1)','pill blue'))+'<hr><div class=cal>'+html+'</div>')+panel(line(selected,a?moods[a.mood]+' · '+roles[a.role]:'')+'<p style="overflow-wrap:anywhere">'+esc(a?.text||'')+'</p>'+(a?.photo?'<img class=photo src="'+a.photo+'">':'')+(a?.sticker!=null?prize(a.sticker):'')+(selected<=today()?btn(a?'查看 / 编辑日记':'写日记','edit(selected)','pill blue'):'还没到这一天'))+to('打开童年档案室','book')+to('本月营业报告','report','btn yellow')}
-function avatarPic(i,z){return i<3?art(24,50+i*270,704,235,235,z):art(24,32+(i-3)%3*270,i<6?1069:1329,246,211,z)}
+return art(8,0,103,934,289)+panel(line(btn('<svg class="arr" aria-label="上一个" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5L8 12L15 19"/></svg>','shift(-1)','pill blue'),month.replace('-',' 年 ')+' 月',btn('<svg class="arr" aria-label="下一个" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5L16 12L9 19"/></svg>','shift(1)','pill blue'))+'<hr><div class=cal>'+html+'</div>')+panel(line(selected,a?moods[a.mood]+' · '+roles[a.role]:'')+'<p style="overflow-wrap:anywhere">'+esc(a?.text||'')+'</p>'+(a?.photo?'<img class=photo src="'+a.photo+'">':'')+papers(a).map(p=>prize(p.id,14)).join('')+(selected<=today()?btn(a?'查看 / 编辑日记':'写日记','edit(selected)','pill blue'):'还没到这一天'))+to('打开童年档案室','book')+to('本月营业报告','report','btn yellow')}
+function avatarPic(i,z){
+ let [x,y,w,h]=[[55,706,230,230],[307,704,234,234],[559,704,236,236],[36,1068,244,211],[304,1068,244,211],[571,1068,245,211],[31,1328,252,217],[301,1328,248,217],[568,1328,252,217]][i]
+ return '<span class="portrait a'+i+'" style="width:'+z+'cqw">'+art(24,x,y,w,h,z)+'</span>'
+}
+
 views.mine=()=>art(5,0,105,934,305)+panel(title('俱乐部会员证','MEMBER CARD')+line(to(avatarPic(s.avatar,26),'avatar',''),'<div>'+btn(esc(s.name)+'  ✎','rename()','pill pink')+'<p>'+to(roles[s.role]+' <svg class="arr" aria-label="切换" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8H21L16 3M21 16H3L8 21"/></svg>','roles','pill blue')+'</p></div>')+'<hr>'+line('甜蜜币 '+s.coins,line('打卡 '+days().filter(k=>s.days[k].checked).length+' 天','　贴纸 '+s.items.length+' 张')))+item('营业记录','查看打卡与日记','records')+item('甜蜜币明细','查看收支','ledger')+item('本月营业报告','认真做小孩成绩单','report')+item('俱乐部设置','个人资料与声音','settings')
 function rename(){modal('<h2>修改昵称</h2><input id=nick maxlength=10 value="'+esc(s.name)+'">'+btn('保存','s.name=$("#nick").value.trim()||s.name;save();dlg.close();render()'.replaceAll('"',"'")))}
-views.avatar=()=>title('选择头像','AVATAR')+center(avatarPic(s.avatar,33))+'<div class=grid>'+['Peko','Poko','小黄狗',...roles].map((n,i)=>btn(avatarPic(i,25)+n,'s.avatar='+i+';save();render()',i===s.avatar?'chosen':'')).join('')+'</div>'+btn('完成','back()')
+views.avatar=()=>title('选择头像','AVATAR')+center(avatarPic(s.avatar,33))+'<div class=grid>'+['Peko','Poko','小黄狗',...roles].map((n,i)=>btn(avatarPic(i,23)+n,'s.avatar='+i+';save();render()',i===s.avatar?'pickedAvatar':'')).join('')+'</div>'+btn('完成','back()')
 views.settings=()=>art(20,0,112,934,297)+item('头像','更换头像','avatar')+btn('昵称　'+esc(s.name),'rename()','item')+item('身份偏好',roles[s.role],'roles')+panel([['sound','操作音效'],['music','背景音乐'],['vibrate','振动反馈']].map(([k,v])=>line(v,btn(s[k]?'开启':'关闭',k==='music'?'music()':"s."+k+"=!s."+k+";save();render()",s[k]?'pill yellow':'pill'))+'<hr>').join(''))+to('关于 PEKO CLUB','about','btn blue')
 views.about=()=>art(25,0,112,852,1400)+btn('回到首页',"go('home',0)")
 let ctx,timer,beat=0
@@ -108,9 +199,6 @@ views.ledger=()=>art(17,0,105,934,297)+panel(title('当前余额 '+s.coins)+line
 views.report=()=>{let all=days().filter(k=>k.startsWith(today().slice(0,7))).map(k=>s.days[k]);return art(28,0,110,852,283)+panel(title('认真做小孩成绩单')+center(esc(s.name)+' · '+today().slice(0,7))+line('<p>营业 '+all.filter(d=>d.checked).length+' 天</p>','累计贴纸 '+s.items.length+' 张')+'<hr>常用身份　'+(all.length?roles[all.map(d=>d.role).sort((a,b)=>all.filter(d=>d.role===b).length-all.filter(d=>d.role===a).length)[0]]:'待解锁')+'<hr><div class=row>'+moods.map((m,i)=>'<div class=center>'+face(i,14)+m+'<br>'+all.filter(d=>d.mood===i).length+'天</div>').join('')+'</div><hr><h3>记得给自己留点时间玩！</h3>')+btn('保存报告 / 打印','print()')}
 function toggle(i){let v=s.done[today()]??=[false,false,false];if(!v[3])v[i]=i===2||!v[i];save();render()}
 views.tasks=()=>{let v=s.done[today()]||[],n=v.slice(0,3).filter(Boolean).length;return art(27,0,110,852,335)+panel(line(roles[s.role],n+' / 3')+[tasks[s.role],'给自己一颗糖','拍下今天的天空'].map((t,i)=>i===2&&!v[i]?'<label class=item>□ '+t+'<input hidden type=file accept="image/*" onchange="photo(this,1)"></label>':btn((v[i]?'✅ ':'□ ')+t,'toggle('+i+')','item')).join('')+(v[3]?'已领取 3 枚':n===3?btn('领取 3 枚甜蜜币',"s.done[today()][3]=true;earn(3,'任务单');render()"):'完成全部任务可领 3 枚甜蜜币'))}
-let decor=[],obj=0
-views.room=()=>art(26,0,113,853,132)+'<div class=room>'+art(26,0,248,853,930)+[[33,28],[78,32],[73,57]].map(([x,y],i)=>'<button class=spot style="left:'+x+'%;top:'+y+'%" onclick="decor['+i+']=decor['+i+']===obj?null:obj;render()">'+(decor[i]??'+')+'</button>').join('')+'</div>'+panel('选一件，再点屋里的位置。<div class=grid>'+['🌼','🧸',...s.items.map(i=>['🎀','🍬','🐶','🎮','🥛','🧸'][i])].map((v,i)=>btn('<span style="font-size:8cqw">'+v+'</span>',"obj='"+v+"';render()",obj===v?'chosen':'')).join('')+'</div>')+line(to('扭蛋屋','gacha','btn blue'),btn('保存布置',"s.room=[...decor];save();msg('已保存')"))
-obj='🌼';decor=[...s.room]
 
 let board=[],moves,points,first=-1,tool=false,counts,ended=false
 const random=()=>Math.floor(Math.random()*5), adjacent=(a,b)=>Math.abs(a-b)===7||Math.abs(a-b)===1&&Math.floor(a/7)===Math.floor(b/7)
